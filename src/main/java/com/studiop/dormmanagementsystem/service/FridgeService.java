@@ -32,6 +32,7 @@ public class FridgeService {
     public MemberInfoDto getMemberInfo(String studentId) {
         List<Survey> surveys = surveyService.getSurveys(studentId);
         PaymentStatus paymentStatus = paymentService.getPaymentStatus(studentId);
+        int warningCount = memberService.findByStudentId(studentId).map(Member::getWarningCount).orElse(0);
 
         // 해당 학번의 동의한 서약서 중 가장 최근의 서약서를 골라 매핑, 납부 여부와 결합하여 반환
         return surveys.stream()
@@ -42,10 +43,11 @@ public class FridgeService {
                         paymentStatus,
                         true,
                         survey.getBuilding().getName(),
-                        survey.getRoomNumber()
+                        survey.getRoomNumber(),
+                        warningCount
                 ))
                 // 동의한 서약서가 없는 경우 기본값 반환
-                .orElse(new MemberInfoDto("-", paymentStatus, null, "-", "-"));
+                .orElse(new MemberInfoDto("-", paymentStatus, null, "-", "-", warningCount));
     }
 
     // 해당 학번의 냉장고 신청 내역 반환
@@ -75,8 +77,13 @@ public class FridgeService {
             throw new EntityException(APPLICATION_CONDITION_NOT_MET);
         }
 
+        Optional<Member> existingMember = memberService.findForApplication(studentId);
+        if (existingMember.filter(Member::hasReachedWarningLimit).isPresent()) {
+            throw new EntityException(APPLICATION_BLOCKED_BY_WARNINGS);
+        }
+
         // 기존 신청자라면 Member 엔티티 반환, 신규 신청자라면 새 Member 엔티티 생성 후 반환
-        Member member = memberService.findByStudentId(studentId)
+        Member member = existingMember
                 .orElseGet(() -> memberService.addMember(
                         Member.builder()
                                 .studentId(studentId)
@@ -131,7 +138,8 @@ public class FridgeService {
 
         fridgeApplicationRepository.delete(application);
 
-        if (member.getFridgeApplications().isEmpty()) {
+        // 마지막 신청을 취소해도 경고와 신청 제한은 유지한다.
+        if (member.getFridgeApplications().isEmpty() && member.getWarningCount() == 0) {
             memberService.deleteMemberById(member.getId());
         }
     }

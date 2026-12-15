@@ -3,9 +3,12 @@ package com.studiop.dormmanagementsystem.service;
 import com.studiop.dormmanagementsystem.entity.Building;
 import com.studiop.dormmanagementsystem.entity.FridgeApplication;
 import com.studiop.dormmanagementsystem.entity.Round;
+import com.studiop.dormmanagementsystem.entity.dto.RoundDashboardResponse;
 import com.studiop.dormmanagementsystem.entity.dto.RoundDto;
 import com.studiop.dormmanagementsystem.entity.dto.RoundRequest;
 import com.studiop.dormmanagementsystem.entity.enums.FridgeType;
+import com.studiop.dormmanagementsystem.entity.enums.PaymentStatus;
+import com.studiop.dormmanagementsystem.entity.enums.PaymentType;
 import com.studiop.dormmanagementsystem.exception.EntityException;
 import com.studiop.dormmanagementsystem.repository.RoundRepository;
 import lombok.RequiredArgsConstructor;
@@ -14,8 +17,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static com.studiop.dormmanagementsystem.exception.ErrorCode.*;
 
@@ -87,6 +92,40 @@ public class RoundService {
             }
         }
         return fridgeCountByBuilding;
+    }
+
+    public RoundDashboardResponse getDashboard(Long id) {
+        if (!roundRepository.existsById(id)) {
+            throw new EntityException(RESOURCE_NOT_FOUND);
+        }
+        var applications = roundRepository.findDashboardApplications(id, PaymentType.MEDICINE, PaymentStatus.PAID);
+        Set<String> students = new HashSet<>();
+        Map<Long, Map<FridgeType, Integer>> usage = new HashMap<>();
+        int totalUsers = 0;
+        int medicineUsers = 0;
+        for (var application : applications) {
+            // 중복 납부나 중복 신청이 있어도 해당 학번의 가장 최근 신청 한 건만 집계한다.
+            if (!students.add(application.getStudentId())) {
+                continue;
+            }
+            if (application.isMedicine()) {
+                medicineUsers++;
+                continue;
+            }
+            totalUsers++;
+            countSlots(usage, application.getBuildingId(), application.getType());
+        }
+        return new RoundDashboardResponse(totalUsers, medicineUsers, usage);
+    }
+
+    private void countSlots(Map<Long, Map<FridgeType, Integer>> usage, Long buildingId, FridgeType type) {
+        Map<FridgeType, Integer> counts = usage.computeIfAbsent(buildingId, key -> new HashMap<>());
+        if (type == FridgeType.ALL) {
+            counts.merge(FridgeType.REFRIGERATOR, 1, Integer::sum);
+            counts.merge(FridgeType.FREEZER, 1, Integer::sum);
+        } else {
+            counts.merge(type, 1, Integer::sum);
+        }
     }
 
     private void isOverlapping(LocalDate startDate, LocalDate endDate) {

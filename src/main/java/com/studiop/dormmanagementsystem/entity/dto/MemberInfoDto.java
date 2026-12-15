@@ -7,6 +7,7 @@ public record MemberInfoDto(
         PaymentStatus isPaid,
         Boolean isAgreed,
         String building,
-        String roomNumber
+        String roomNumber,
+        int warningCount
 ) {
 }

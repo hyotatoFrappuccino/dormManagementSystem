@@ -3,6 +3,8 @@ package com.studiop.dormmanagementsystem.api.v1;
 import com.studiop.dormmanagementsystem.entity.Survey;
 import com.studiop.dormmanagementsystem.entity.dto.FridgeApplyRequest;
 import com.studiop.dormmanagementsystem.entity.dto.FridgeMemberInfoResponse;
+import com.studiop.dormmanagementsystem.entity.dto.FridgeWarningRequest;
+import com.studiop.dormmanagementsystem.entity.dto.FridgeWarningResponse;
 import com.studiop.dormmanagementsystem.entity.dto.MemberFridgeApplicationResponse;
 import com.studiop.dormmanagementsystem.service.FridgeService;
 import com.studiop.dormmanagementsystem.service.MemberService;
@@ -84,15 +86,14 @@ public class FridgeController {
 
     @Operation(summary = "경고 추가")
     @PostMapping("/{id}/warningCount/increase")
-    public ResponseEntity<Void> increaseWarningCount(@PathVariable Long id) {
-        memberService.increaseWarning(id);
-        return ResponseEntity.noContent().build();
+    public ResponseEntity<FridgeWarningResponse> increaseWarningCount(
+            @PathVariable Long id, @Valid @RequestBody FridgeWarningRequest request) {
+        return ResponseEntity.ok(memberService.increaseWarning(id, request));
     }
 
     @Operation(summary = "경고 감소")
     @PostMapping("/{id}/warningCount/decrease")
-    public ResponseEntity<Void> decreaseWarningCount(@PathVariable Long id) {
-        memberService.decreaseWarning(id);
-        return ResponseEntity.noContent().build();
+    public ResponseEntity<FridgeWarningResponse> decreaseWarningCount(@PathVariable Long id) {
+        return ResponseEntity.ok(memberService.decreaseWarning(id));
     }
 }
