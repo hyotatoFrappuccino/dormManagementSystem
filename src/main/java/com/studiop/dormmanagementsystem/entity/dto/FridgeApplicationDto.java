@@ -11,6 +11,7 @@ public record FridgeApplicationDto(
         BuildingDto building,
         RoundDto round,
         FridgeType type,
+        boolean medicine,
         LocalDateTime appliedAt
 ) {
     public static FridgeApplicationDto fromEntity(FridgeApplication application) {
@@ -20,6 +21,7 @@ public record FridgeApplicationDto(
                 BuildingDto.fromEntity(application.getBuilding()),
                 RoundDto.fromEntity(application.getRound()),
                 application.getType(),
+                application.isMedicine(),
                 application.getAppliedAt()
         );
     }

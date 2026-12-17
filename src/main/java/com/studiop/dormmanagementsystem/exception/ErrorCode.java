@@ -18,6 +18,9 @@ public enum ErrorCode {
 
     // fridge
     APPLICATION_CONDITION_NOT_MET(BAD_REQUEST, "신청 요건이 충족되지 않았습니다. 납부 상태를 확인해주세요."),
+    MEDICINE_APPLICATION_NOT_ELIGIBLE(BAD_REQUEST, "약품 대상자로 등록되지 않아 약품 보관을 신청할 수 없습니다."),
+    APPLICATION_BLOCKED_BY_WARNINGS(BAD_REQUEST, "경고가 3회 이상 누적되어 냉장고 신청 및 연장이 제한됩니다."),
+    WARNING_LIMIT_REACHED(CONFLICT, "경고는 최대 3회까지 등록할 수 있습니다."),
 
     // round
     DUPLICATE_ROUND(BAD_REQUEST, "해당 기간과 겹치는 회차가 존재합니다."),

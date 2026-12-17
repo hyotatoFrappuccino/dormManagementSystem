@@ -1,10 +1,16 @@
 package com.studiop.dormmanagementsystem.entity;
 
 import com.studiop.dormmanagementsystem.entity.enums.PaymentStatus;
+import com.studiop.dormmanagementsystem.exception.EntityException;
+import com.studiop.dormmanagementsystem.exception.ErrorCode;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 @Entity
@@ -13,6 +19,8 @@ import java.util.List;
 @AllArgsConstructor
 @Builder
 public class Member extends BaseEntity {
+
+    private static final int WARNING_LIMIT = 3;
 
     @Id
     @GeneratedValue
@@ -39,7 +47,15 @@ public class Member extends BaseEntity {
     @Column(nullable = false)
     private PaymentStatus paymentStatus;
 
+    // 기존 경고에는 상세 기록이 없으므로 누적 횟수는 별도로 유지한다.
     private int warningCount;
+
+    @Builder.Default
+    @Getter(AccessLevel.NONE)
+    @OneToMany(mappedBy = "member", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id")
+    @Fetch(FetchMode.SUBSELECT)
+    private List<FridgeWarning> warnings = new ArrayList<>();
 
     @Builder.Default
     @OneToMany(mappedBy = "member", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -53,13 +69,41 @@ public class Member extends BaseEntity {
         this.fridgeApplications.remove(application);
     }
 
-    public void increaseWarningCount() {
-        this.warningCount++;
+    public boolean hasReachedWarningLimit() {
+        return warningCount >= WARNING_LIMIT;
     }
 
-    public void decreaseWarningCount() {
-        if (this.warningCount > 0) {
-            this.warningCount--;
+    public List<FridgeWarning> getWarnings() {
+        return Collections.unmodifiableList(warnings);
+    }
+
+    public int getLegacyWarningCount() {
+        return Math.max(warningCount - warnings.size(), 0);
+    }
+
+    public FridgeWarning increaseWarningCount(LocalDate warningDate, String memo) {
+        if (hasReachedWarningLimit()) {
+            throw new EntityException(ErrorCode.WARNING_LIMIT_REACHED);
+        }
+        FridgeWarning warning = new FridgeWarning(this, warningDate, memo);
+        warnings.add(warning);
+        warningCount++;
+        return warning;
+    }
+
+    public void deleteWarning(Long warningId) {
+        warnings.stream()
+                .filter(w -> w.getId().equals(warningId))
+                .findFirst()
+                .ifPresent(warning -> {
+                    warnings.remove(warning);
+                    warningCount--;
+                });
+    }
+
+    public void deleteLegacyWarning() {
+        if (getLegacyWarningCount() > 0) {
+            warningCount--;
         }
     }
 }

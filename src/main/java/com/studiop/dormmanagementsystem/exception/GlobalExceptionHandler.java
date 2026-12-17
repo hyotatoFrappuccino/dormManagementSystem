@@ -6,6 +6,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.lang.Nullable;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.servlet.HandlerMapping;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -88,6 +90,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         });
 
         return toResponseWithError(INVALID_REQUEST, extractPath(request), errors);
+    }
+
+    // 경고 추가 요청에만 본문 누락 및 날짜 형식 오류를 안내한다.
+    @Override
+    @Nullable
+    protected ResponseEntity<Object> handleHttpMessageNotReadable(
+            HttpMessageNotReadableException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request
+    ) {
+        Object path = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE, WebRequest.SCOPE_REQUEST);
+        if ("/api/v1/fridge/{id}/warningCount/increase".equals(path)) {
+            return toResponse(INVALID_REQUEST, extractPath(request));
+        }
+        return super.handleHttpMessageNotReadable(ex, headers, status, request);
     }
 
     // 그 외의 예외 처리 (Spring MVC 내부 예외 처리)

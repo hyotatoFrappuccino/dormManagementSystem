@@ -12,6 +12,8 @@ public record MemberFridgeApplicationResponse(
         String buildingName,
         String roomNumber,
         int warningCount,
+        int legacyWarningCount,
+        List<FridgeWarningDto> warnings,
         List<FridgeApplicationInfo> fridgeApplications
 ) {
     public static MemberFridgeApplicationResponse fromEntity(Member member) {
@@ -27,6 +29,8 @@ public record MemberFridgeApplicationResponse(
                 member.getBuilding().getName(),
                 member.getRoomNumber(),
                 member.getWarningCount(),
+                member.getLegacyWarningCount(),
+                FridgeWarningDto.newestFirst(member),
                 applications
         );
     }

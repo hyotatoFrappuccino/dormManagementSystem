@@ -3,6 +3,8 @@ package com.studiop.dormmanagementsystem.api.v1;
 import com.studiop.dormmanagementsystem.entity.Survey;
 import com.studiop.dormmanagementsystem.entity.dto.FridgeApplyRequest;
 import com.studiop.dormmanagementsystem.entity.dto.FridgeMemberInfoResponse;
+import com.studiop.dormmanagementsystem.entity.dto.FridgeWarningRequest;
+import com.studiop.dormmanagementsystem.entity.dto.FridgeWarningResponse;
 import com.studiop.dormmanagementsystem.entity.dto.MemberFridgeApplicationResponse;
 import com.studiop.dormmanagementsystem.service.FridgeService;
 import com.studiop.dormmanagementsystem.service.MemberService;
@@ -84,15 +86,22 @@ public class FridgeController {
 
     @Operation(summary = "경고 추가")
     @PostMapping("/{id}/warningCount/increase")
-    public ResponseEntity<Void> increaseWarningCount(@PathVariable Long id) {
-        memberService.increaseWarning(id);
+    public ResponseEntity<FridgeWarningResponse> increaseWarningCount(
+            @PathVariable Long id, @Valid @RequestBody FridgeWarningRequest request) {
+        return ResponseEntity.ok(memberService.increaseWarning(id, request));
+    }
+
+    @Operation(summary = "신규 경고 삭제", description = "날짜·메모가 기록된 경고 한 건을 삭제한다.")
+    @DeleteMapping("/{id}/warnings/{warningId}")
+    public ResponseEntity<Void> deleteWarning(@PathVariable Long id, @PathVariable Long warningId) {
+        memberService.deleteWarning(id, warningId);
         return ResponseEntity.noContent().build();
     }
 
-    @Operation(summary = "경고 감소")
-    @PostMapping("/{id}/warningCount/decrease")
-    public ResponseEntity<Void> decreaseWarningCount(@PathVariable Long id) {
-        memberService.decreaseWarning(id);
+    @Operation(summary = "기존 경고 삭제", description = "상세 기록이 없는 기존 경고를 1회 줄인다.")
+    @DeleteMapping("/{id}/warnings/legacy")
+    public ResponseEntity<Void> deleteLegacyWarning(@PathVariable Long id) {
+        memberService.deleteLegacyWarning(id);
         return ResponseEntity.noContent().build();
     }
 }
