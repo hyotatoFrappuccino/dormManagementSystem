@@ -2,6 +2,7 @@ package com.studiop.dormmanagementsystem.service;
 
 import com.studiop.dormmanagementsystem.entity.Survey;
 import com.studiop.dormmanagementsystem.entity.dto.SurveyDto;
+import com.studiop.dormmanagementsystem.entity.dto.SurveyImportResult;
 import com.studiop.dormmanagementsystem.entity.enums.AppConfigKey;
 import com.studiop.dormmanagementsystem.exception.EntityException;
 import com.studiop.dormmanagementsystem.exception.ErrorCode;
@@ -44,9 +45,8 @@ public class SurveyService {
 
     @Async
     @Transactional
-    public CompletableFuture<String> updateSurveyFromGoogleSheets() {
-        surveyTransactionService.updateSurvey();
-        return CompletableFuture.completedFuture("성공");
+    public CompletableFuture<SurveyImportResult> updateSurveyFromGoogleSheets() {
+        return CompletableFuture.completedFuture(surveyTransactionService.updateSurvey());
     }
 
     @Transactional
