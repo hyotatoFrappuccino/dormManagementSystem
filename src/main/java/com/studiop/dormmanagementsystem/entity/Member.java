@@ -61,6 +61,14 @@ public class Member extends BaseEntity {
     @OneToMany(mappedBy = "member", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<FridgeApplication> fridgeApplications = new ArrayList<>();
 
+    // 학기가 바뀌어 건물·호실 등이 달라질 수 있으므로 최신 서약서 기준으로 갱신한다.
+    public void updateFromSurvey(Survey survey) {
+        this.name = survey.getName();
+        this.phone = survey.getPhoneNumber();
+        this.building = survey.getBuilding();
+        this.roomNumber = survey.getRoomNumber();
+    }
+
     public void addFridgeApplication(FridgeApplication application) {
         this.fridgeApplications.add(application);
     }

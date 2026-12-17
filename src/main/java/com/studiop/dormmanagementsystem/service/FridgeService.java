@@ -95,7 +95,8 @@ public class FridgeService {
             throw new EntityException(APPLICATION_BLOCKED_BY_WARNINGS);
         }
 
-        // 기존 신청자라면 Member 엔티티 반환, 신규 신청자라면 새 Member 엔티티 생성 후 반환
+        // 기존 신청자라면 최신 서약서 기준으로 정보를 갱신한 Member 엔티티 반환, 신규 신청자라면 새 Member 엔티티 생성 후 반환
+        existingMember.ifPresent(found -> found.updateFromSurvey(survey));
         Member member = existingMember
                 .orElseGet(() -> memberService.addMember(
                         Member.builder()
