@@ -1,8 +1,11 @@
 package com.studiop.dormmanagementsystem.service;
 
 import com.studiop.dormmanagementsystem.entity.Member;
+import com.studiop.dormmanagementsystem.entity.dto.FridgeWarningRequest;
+import com.studiop.dormmanagementsystem.entity.dto.FridgeWarningResponse;
 import com.studiop.dormmanagementsystem.entity.dto.MemberFridgeApplicationResponse;
 import com.studiop.dormmanagementsystem.exception.EntityException;
+import com.studiop.dormmanagementsystem.repository.FridgeWarningRepository;
 import com.studiop.dormmanagementsystem.repository.MemberRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -19,6 +22,7 @@ import static com.studiop.dormmanagementsystem.exception.ErrorCode.*;
 public class MemberService {
 
     private final MemberRepository memberRepository;
+    private final FridgeWarningRepository fridgeWarningRepository;
 
     public Member getById(Long id) {
         return memberRepository.findById(id)
@@ -27,6 +31,11 @@ public class MemberService {
 
     public Optional<Member> findByStudentId(String studentId) {
         return memberRepository.findByStudentId(studentId);
+    }
+
+    @Transactional
+    public Optional<Member> findForApplication(String studentId) {
+        return memberRepository.findForUpdateByStudentId(studentId);
     }
 
     public List<MemberFridgeApplicationResponse> getAllMemberWithApplications() {
@@ -55,14 +64,25 @@ public class MemberService {
     }
 
     @Transactional
-    public void increaseWarning(Long id) {
-        Member member = getById(id);
-        member.increaseWarningCount();
+    public FridgeWarningResponse increaseWarning(Long id, FridgeWarningRequest request) {
+        Member member = getForWarningUpdate(id);
+        // 응답에 경고 ID를 담기 위해 바로 저장한다.
+        fridgeWarningRepository.save(member.increaseWarningCount(request.warningDate(), request.memo()));
+        return FridgeWarningResponse.fromEntity(member);
     }
 
     @Transactional
-    public void decreaseWarning(Long id) {
-        Member member = getById(id);
-        member.decreaseWarningCount();
+    public void deleteWarning(Long id, Long warningId) {
+        getForWarningUpdate(id).deleteWarning(warningId);
+    }
+
+    @Transactional
+    public void deleteLegacyWarning(Long id) {
+        getForWarningUpdate(id).deleteLegacyWarning();
+    }
+
+    private Member getForWarningUpdate(Long id) {
+        return memberRepository.findForUpdateById(id)
+                .orElseThrow(() -> new EntityException(RESOURCE_NOT_FOUND));
     }
 }

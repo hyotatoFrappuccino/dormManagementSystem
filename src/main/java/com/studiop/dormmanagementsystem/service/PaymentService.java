@@ -80,12 +80,19 @@ public class PaymentService {
     // 납부 -> 환불 -> 미납 우선순위 순
     public PaymentStatus getPaymentStatus(String studentId) {
         return paymentRepository.findAllByStudentId(studentId).stream()
+                .filter(payment -> payment.getType() != PaymentType.MEDICINE)
                 .map(Payment::getStatus)
                 .reduce(PaymentStatus.NONE, (acc, status) -> {
                     if (status == PaymentStatus.PAID) return PaymentStatus.PAID;
                     if (status == PaymentStatus.REFUNDED) return PaymentStatus.REFUNDED;
                     return acc;
                 });
+    }
+
+    public boolean isMedicineEligible(String studentId) {
+        return paymentRepository.findAllByStudentId(studentId).stream()
+                .anyMatch(payment -> payment.getType() == PaymentType.MEDICINE
+                        && payment.getStatus() == PaymentStatus.PAID);
     }
 
     // ===== 사업 참여 ===== //

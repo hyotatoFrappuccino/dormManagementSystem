@@ -1,6 +1,7 @@
 package com.studiop.dormmanagementsystem.api.v1;
 
 import com.studiop.dormmanagementsystem.entity.Round;
+import com.studiop.dormmanagementsystem.entity.dto.RoundDashboardResponse;
 import com.studiop.dormmanagementsystem.entity.dto.RoundDto;
 import com.studiop.dormmanagementsystem.entity.dto.RoundRequest;
 import com.studiop.dormmanagementsystem.entity.enums.FridgeType;
@@ -40,6 +41,12 @@ public class RoundController {
     @GetMapping("/fridgeApplications/{id}")
     public ResponseEntity<Map<Long, Map<FridgeType, Integer>>> getFridgeApplicationsByRoundId(@PathVariable Long id) {
         return ResponseEntity.ok(roundService.getFridgeCountByBuilding(id));
+    }
+
+    @Operation(summary = "회차별 대시보드 조회 (총 이용자 수와 건물별 이용 현황에서 약품 제외)")
+    @GetMapping("/{id}/dashboard")
+    public ResponseEntity<RoundDashboardResponse> getDashboard(@PathVariable Long id) {
+        return ResponseEntity.ok(roundService.getDashboard(id));
     }
 
     @Operation(summary = "회차 추가")
