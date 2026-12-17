@@ -11,6 +11,7 @@ public record FridgeApplyRequest(
         @NotBlank
         String studentId,
         @EnumValue(enumClass = FridgeType.class, message = "존재하지 않는 유형입니다.")
-        String type
+        String type,
+        boolean medicine
 ) {
 }

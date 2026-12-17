@@ -32,6 +32,7 @@ public class FridgeService {
     public MemberInfoDto getMemberInfo(String studentId) {
         List<Survey> surveys = surveyService.getSurveys(studentId);
         PaymentStatus paymentStatus = paymentService.getPaymentStatus(studentId);
+        boolean medicineEligible = paymentService.isMedicineEligible(studentId);
         int warningCount = memberService.findByStudentId(studentId).map(Member::getWarningCount).orElse(0);
 
         // 해당 학번의 동의한 서약서 중 가장 최근의 서약서를 골라 매핑, 납부 여부와 결합하여 반환
@@ -41,13 +42,14 @@ public class FridgeService {
                 .map(survey -> new MemberInfoDto(
                         survey.getName(),
                         paymentStatus,
+                        medicineEligible,
                         true,
                         survey.getBuilding().getName(),
                         survey.getRoomNumber(),
                         warningCount
                 ))
                 // 동의한 서약서가 없는 경우 기본값 반환
-                .orElse(new MemberInfoDto("-", paymentStatus, null, "-", "-", warningCount));
+                .orElse(new MemberInfoDto("-", paymentStatus, medicineEligible, null, "-", "-", warningCount));
     }
 
     // 해당 학번의 냉장고 신청 내역 반환
@@ -72,8 +74,12 @@ public class FridgeService {
         // 가장 최근의 동의한 서약서 가져오기
         Survey survey = getRecentAgreedSurvey(studentId);
 
-        // 납부자인지 확인
-        if (paymentService.getPaymentStatus(studentId) != PaymentStatus.PAID) {
+        // 약품 신청은 약품 대상자인지, 일반 신청은 납부자인지 확인
+        if (request.medicine()) {
+            if (!paymentService.isMedicineEligible(studentId)) {
+                throw new EntityException(MEDICINE_APPLICATION_NOT_ELIGIBLE);
+            }
+        } else if (paymentService.getPaymentStatus(studentId) != PaymentStatus.PAID) {
             throw new EntityException(APPLICATION_CONDITION_NOT_MET);
         }
 
@@ -114,6 +120,7 @@ public class FridgeService {
                 .building(survey.getBuilding())
                 .round(round)
                 .type(FridgeType.getFridgeType(request.type()))
+                .medicine(request.medicine())
                 .appliedAt(LocalDateTime.now())
                 .build();
         member.addFridgeApplication(application);

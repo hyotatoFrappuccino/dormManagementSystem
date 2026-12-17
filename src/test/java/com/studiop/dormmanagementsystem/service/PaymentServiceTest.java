@@ -38,11 +38,15 @@ class PaymentServiceTest {
         Payment payment = service.addPayment(registration);
         when(repository.findById(1L)).thenReturn(Optional.of(payment));
         when(repository.findAllByStudentId("202600001")).thenReturn(List.of(payment));
+        boolean medicine = type.equals("MEDICINE");
         assertThat(PaymentDto.fromEntity(payment).type().name()).isEqualTo(type);
-        assertThat(service.getPaymentStatus("202600001")).isEqualTo(PaymentStatus.PAID);
+        // 약품 대상자 등록은 일반 납부로 보지 않고, 약품 대상자 여부로만 판단한다.
+        assertThat(service.getPaymentStatus("202600001")).isEqualTo(medicine ? PaymentStatus.NONE : PaymentStatus.PAID);
+        assertThat(service.isMedicineEligible("202600001")).isEqualTo(medicine);
 
         service.updatePayment(1L, refund);
         assertThat(service.getDtoById(1L).type().name()).isEqualTo(type);
-        assertThat(service.getPaymentStatus("202600001")).isEqualTo(PaymentStatus.REFUNDED);
+        assertThat(service.getPaymentStatus("202600001")).isEqualTo(medicine ? PaymentStatus.NONE : PaymentStatus.REFUNDED);
+        assertThat(service.isMedicineEligible("202600001")).isFalse();
     }
 }

@@ -88,7 +88,7 @@ class FridgeWarningTest {
     @Test
     void thirdWarningPreventsReplacementAndSurvivesLastCancellation() {
         members.increaseWarning(memberId, new FridgeWarningRequest(DATE, "두 번째"));
-        fridge.apply(new FridgeApplyRequest(roundId, STUDENT, "FREEZER"));
+        fridge.apply(new FridgeApplyRequest(roundId, STUDENT, "FREEZER", false));
         members.increaseWarning(memberId, new FridgeWarningRequest(DATE, "세 번째"));
         flushAndClear();
 
@@ -99,18 +99,18 @@ class FridgeWarningTest {
         flushAndClear();
         assertThat(fridge.getFridgeByMemberInfo(STUDENT)).isEmpty();
         assertThat(fridge.getMemberInfo(STUDENT).warningCount()).isEqualTo(3);
-        assertThatThrownBy(() -> fridge.apply(new FridgeApplyRequest(roundId, STUDENT, "REFRIGERATOR")))
+        assertThatThrownBy(() -> fridge.apply(new FridgeApplyRequest(roundId, STUDENT, "REFRIGERATOR", false)))
                 .isInstanceOf(EntityException.class)
                 .hasMessage(ErrorCode.APPLICATION_BLOCKED_BY_WARNINGS.getMessage());
     }
 
     @Test
     void thirdWarningBlocksExistingApplicationChanges() {
-        fridge.apply(new FridgeApplyRequest(roundId, STUDENT, "FREEZER"));
+        fridge.apply(new FridgeApplyRequest(roundId, STUDENT, "FREEZER", false));
         members.increaseWarning(memberId, new FridgeWarningRequest(DATE, "두 번째"));
         members.increaseWarning(memberId, new FridgeWarningRequest(DATE, "세 번째"));
         flushAndClear();
-        assertThatThrownBy(() -> fridge.apply(new FridgeApplyRequest(roundId, STUDENT, "REFRIGERATOR")))
+        assertThatThrownBy(() -> fridge.apply(new FridgeApplyRequest(roundId, STUDENT, "REFRIGERATOR", false)))
                 .isInstanceOf(EntityException.class)
                 .hasMessage(ErrorCode.APPLICATION_BLOCKED_BY_WARNINGS.getMessage());
         assertThat(fridge.getFridgeByMemberInfo(STUDENT).get(0).type()).isEqualTo(FridgeType.FREEZER);
@@ -121,7 +121,7 @@ class FridgeWarningTest {
         members.increaseWarning(memberId, new FridgeWarningRequest(DATE, "두 번째"));
         members.increaseWarning(memberId, new FridgeWarningRequest(DATE, "세 번째"));
         assertThat(members.decreaseWarning(memberId).warningCount()).isEqualTo(2);
-        fridge.apply(new FridgeApplyRequest(roundId, STUDENT, "REFRIGERATOR"));
+        fridge.apply(new FridgeApplyRequest(roundId, STUDENT, "REFRIGERATOR", false));
         flushAndClear();
         assertThat(fridge.getFridgeByMemberInfo(STUDENT)).hasSize(1);
     }

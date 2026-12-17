@@ -5,6 +5,7 @@ import com.studiop.dormmanagementsystem.entity.FridgeApplication;
 import com.studiop.dormmanagementsystem.entity.Member;
 import com.studiop.dormmanagementsystem.entity.Payment;
 import com.studiop.dormmanagementsystem.entity.Round;
+import com.studiop.dormmanagementsystem.entity.dto.FridgeApplicationInfo;
 import com.studiop.dormmanagementsystem.entity.dto.MemberFridgeApplicationResponse;
 import com.studiop.dormmanagementsystem.entity.dto.RoundDashboardResponse;
 import com.studiop.dormmanagementsystem.entity.enums.FridgeType;
@@ -45,65 +46,56 @@ class RoundDashboardTest {
     @Autowired MemberService members;
 
     @Test
-    void fridgeManagementMarksOnlyMembersWithActiveMedicinePayments() {
+    void fridgeManagementMarksMedicinePerApplication() {
+        Round previous = round(-1);
         Round current = round(0);
         Building building = building("새롬관", ALL);
-        Member medicine = member("1001", building);
-        Member refunded = member("1002", building);
-        Member regular = member("1003", building);
-        apply(current, medicine, REFRIGERATOR);
-        apply(current, refunded, REFRIGERATOR);
+        Member switched = member("1001", building);
+        Member regular = member("1002", building);
+        applyMedicine(previous, switched, REFRIGERATOR);
+        apply(current, switched, REFRIGERATOR);
         apply(current, regular, REFRIGERATOR);
-        payment(medicine, MEDICINE, PAID);
-        payment(medicine, MEDICINE, PAID);
-        payment(medicine, ON_SITE, PAID);
-        payment(refunded, MEDICINE, REFUNDED);
-        payment(refunded, ON_SITE, PAID);
-        payment(regular, BANK_TRANSFER, PAID);
         em.flush();
         em.clear();
 
-        assertThat(members.getAllMemberWithApplications())
-                .extracting(MemberFridgeApplicationResponse::studentId, MemberFridgeApplicationResponse::medicine)
-                .containsExactlyInAnyOrder(tuple("1001", true), tuple("1002", false), tuple("1003", false));
+        var responses = members.getAllMemberWithApplications();
+        assertThat(responses)
+                .filteredOn(response -> response.studentId().equals("1001"))
+                .flatExtracting(MemberFridgeApplicationResponse::fridgeApplications)
+                .extracting(FridgeApplicationInfo::roundId, FridgeApplicationInfo::medicine)
+                .containsExactlyInAnyOrder(tuple(previous.getId(), true), tuple(current.getId(), false));
+        assertThat(responses)
+                .filteredOn(response -> response.studentId().equals("1002"))
+                .flatExtracting(MemberFridgeApplicationResponse::fridgeApplications)
+                .extracting(FridgeApplicationInfo::medicine)
+                .containsExactly(false);
     }
 
     @Test
-    void excludesActiveMedicineFromBothTotalUsersAndBuildingCards() {
+    void excludesMedicineApplicationsFromBothTotalUsersAndBuildingCards() {
         Round current = round(0);
         Building saerom = building("새롬관", ALL);
         Building irom = building("이롬관", ALL);
-        Member first = member("1001", saerom);
-        Member second = member("1002", irom);
-        Member third = member("1003", saerom);
-        Member fourth = member("1004", irom);
-        apply(current, first, ALL);
-        apply(current, second, REFRIGERATOR);
-        apply(current, third, ALL);
-        apply(current, fourth, FREEZER);
-        payment(first, MEDICINE, PAID);
-        payment(first, MEDICINE, PAID);
-        payment(first, ON_SITE, PAID);
-        payment(second, MEDICINE, PAID);
-        payment(third, MEDICINE, REFUNDED);
-        payment(third, ON_SITE, PAID);
-        payment(fourth, BANK_TRANSFER, PAID);
+        applyMedicine(current, member("1001", saerom), ALL);
+        applyMedicine(current, member("1002", irom), REFRIGERATOR);
+        apply(current, member("1003", saerom), ALL);
+        apply(current, member("1004", irom), FREEZER);
 
-        Member previous = member("1005", saerom);
-        payment(previous, MEDICINE, PAID);
-        apply(round(-1), previous, FREEZER);
-        apply(round(1), member("1006", irom), REFRIGERATOR);
-        payment(member("1007", irom), MEDICINE, PAID);
+        // 다른 회차의 약품 신청과 약품 대상자 등록 여부는 이번 회차 집계에 영향을 주지 않는다.
+        applyMedicine(round(-1), member("1005", saerom), FREEZER);
+        Member registeredOnly = member("1006", irom);
+        payment(registeredOnly, MEDICINE, PAID);
+        apply(current, registeredOnly, REFRIGERATOR);
         em.flush();
         em.clear();
 
         assertThat(rounds.getDashboard(current.getId())).isEqualTo(new RoundDashboardResponse(
-                2, 2, Map.of(saerom.getId(), Map.of(REFRIGERATOR, 1, FREEZER, 1),
-                             irom.getId(), Map.of(FREEZER, 1))));
+                3, 2, Map.of(saerom.getId(), Map.of(REFRIGERATOR, 1, FREEZER, 1),
+                             irom.getId(), Map.of(REFRIGERATOR, 1, FREEZER, 1))));
         // 약품은 대시보드에서만 제외되어 신청 화면의 실제 사용량에는 남는다.
         assertThat(rounds.getFridgeCountByBuilding(current.getId())).isEqualTo(Map.of(
                 saerom.getId(), Map.of(REFRIGERATOR, 2, FREEZER, 2),
-                irom.getId(), Map.of(REFRIGERATOR, 1, FREEZER, 1)));
+                irom.getId(), Map.of(REFRIGERATOR, 2, FREEZER, 1)));
     }
 
     @Test
@@ -111,46 +103,40 @@ class RoundDashboardTest {
         Round current = round(0);
         Building saerom = building("새롬관", ALL);
         Building iroom = building("이룸관", ALL);
-        Member regular = member("2001", iroom);
-        payment(regular, BANK_TRANSFER, PAID);
-        apply(current, regular, REFRIGERATOR);
-
-        Member fridge = member("2002", saerom);
-        payment(fridge, MEDICINE, PAID);
-        apply(current, fridge, REFRIGERATOR);
-        Member freezer = member("2003", iroom);
-        payment(freezer, MEDICINE, PAID);
-        apply(current, freezer, FREEZER);
+        apply(current, member("2001", iroom), REFRIGERATOR);
+        applyMedicine(current, member("2002", saerom), REFRIGERATOR);
+        applyMedicine(current, member("2003", iroom), FREEZER);
         em.flush();
         var expected = Map.of(iroom.getId(), Map.of(REFRIGERATOR, 1));
         assertThat(rounds.getDashboard(current.getId())).isEqualTo(new RoundDashboardResponse(1, 2, expected));
 
-        Member additional = member("2004", iroom);
-        payment(additional, MEDICINE, PAID);
-        apply(current, additional, REFRIGERATOR);
+        applyMedicine(current, member("2004", iroom), REFRIGERATOR);
         em.flush();
         assertThat(rounds.getDashboard(current.getId())).isEqualTo(new RoundDashboardResponse(1, 3, expected));
     }
 
     @Test
-    void changingPaymentTypeOrRefundingRecomputesBothTotalUsersAndCards() {
+    void keepsPastRoundsWhenMedicineUserStartsPaying() {
+        Round previous = round(-1);
         Round current = round(0);
         Building building = building("통합관", COMBINED);
         Member member = member("1010", building);
-        Payment payment = payment(member, BANK_TRANSFER, PAID);
-        apply(current, member, COMBINED);
+        Payment medicine = payment(member, MEDICINE, PAID);
+        applyMedicine(previous, member, COMBINED);
+        // 다음 회차부터 납부하고 일반으로 신청한다.
+        payment(member, BANK_TRANSFER, PAID);
         apply(current, member, COMBINED);
         em.flush();
 
+        var medicineOnly = new RoundDashboardResponse(0, 1, Map.of());
         var regular = new RoundDashboardResponse(1, 0, Map.of(building.getId(), Map.of(COMBINED, 1)));
+        assertThat(rounds.getDashboard(previous.getId())).isEqualTo(medicineOnly);
         assertThat(rounds.getDashboard(current.getId())).isEqualTo(regular);
 
-        payment.updatePayment(member.getStudentId(), 0, DATE, PAID, MEDICINE);
+        // 납부 기록을 나중에 바꾸거나 환불해도 지난 회차의 집계는 바뀌지 않는다.
+        medicine.updatePayment(member.getStudentId(), 0, DATE, REFUNDED, MEDICINE);
         em.flush();
-        assertThat(rounds.getDashboard(current.getId())).isEqualTo(new RoundDashboardResponse(0, 1, Map.of()));
-
-        payment.updatePayment(member.getStudentId(), 0, DATE, REFUNDED, MEDICINE);
-        em.flush();
+        assertThat(rounds.getDashboard(previous.getId())).isEqualTo(medicineOnly);
         assertThat(rounds.getDashboard(current.getId())).isEqualTo(regular);
     }
 
@@ -191,7 +177,15 @@ class RoundDashboardTest {
     }
 
     private void apply(Round round, Member member, FridgeType type) {
+        persistApplication(round, member, type, false);
+    }
+
+    private void applyMedicine(Round round, Member member, FridgeType type) {
+        persistApplication(round, member, type, true);
+    }
+
+    private void persistApplication(Round round, Member member, FridgeType type, boolean medicine) {
         em.persist(FridgeApplication.builder().round(round).member(member).building(member.getBuilding())
-                .type(type).appliedAt(round.getStartDate().atStartOfDay()).build());
+                .type(type).medicine(medicine).appliedAt(round.getStartDate().atStartOfDay()).build());
     }
 }

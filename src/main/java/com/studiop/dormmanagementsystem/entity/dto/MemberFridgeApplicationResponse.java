@@ -12,12 +12,11 @@ public record MemberFridgeApplicationResponse(
         String phone,
         String buildingName,
         String roomNumber,
-        boolean medicine,
         int warningCount,
         List<FridgeWarning> warnings,
         List<FridgeApplicationInfo> fridgeApplications
 ) {
-    public static MemberFridgeApplicationResponse fromEntity(Member member, boolean medicine) {
+    public static MemberFridgeApplicationResponse fromEntity(Member member) {
         List<FridgeApplicationInfo> applications = member.getFridgeApplications().stream()
                 .map(FridgeApplicationInfo::fromEntity)
                 .toList();
@@ -29,7 +28,6 @@ public record MemberFridgeApplicationResponse(
                 member.getPhone(),
                 member.getBuilding().getName(),
                 member.getRoomNumber(),
-                medicine,
                 member.getWarningCount(),
                 member.getWarningsNewestFirst(),
                 applications

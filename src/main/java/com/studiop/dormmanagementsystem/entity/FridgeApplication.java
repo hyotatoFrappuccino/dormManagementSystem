@@ -34,6 +34,10 @@ public class FridgeApplication extends BaseEntity {
     @Column(nullable = false)
     private FridgeType type; // 냉장/냉동/통합
 
+    @Builder.Default
+    @Column(nullable = false)
+    private boolean medicine = false; // 약품 보관 신청 여부 (약품 대상자는 무료로 이용)
+
     @Column(nullable = false)
     private LocalDateTime appliedAt; // 신청 시간
 }

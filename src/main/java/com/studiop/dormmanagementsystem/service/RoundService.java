@@ -7,8 +7,6 @@ import com.studiop.dormmanagementsystem.entity.dto.RoundDashboardResponse;
 import com.studiop.dormmanagementsystem.entity.dto.RoundDto;
 import com.studiop.dormmanagementsystem.entity.dto.RoundRequest;
 import com.studiop.dormmanagementsystem.entity.enums.FridgeType;
-import com.studiop.dormmanagementsystem.entity.enums.PaymentStatus;
-import com.studiop.dormmanagementsystem.entity.enums.PaymentType;
 import com.studiop.dormmanagementsystem.exception.EntityException;
 import com.studiop.dormmanagementsystem.repository.RoundRepository;
 import lombok.RequiredArgsConstructor;
@@ -98,7 +96,7 @@ public class RoundService {
         if (!roundRepository.existsById(id)) {
             throw new EntityException(RESOURCE_NOT_FOUND);
         }
-        var applications = roundRepository.findDashboardApplications(id, PaymentType.MEDICINE, PaymentStatus.PAID);
+        var applications = roundRepository.findDashboardApplications(id);
         Set<String> students = new HashSet<>();
         Map<Long, Map<FridgeType, Integer>> usage = new HashMap<>();
         int totalUsers = 0;
