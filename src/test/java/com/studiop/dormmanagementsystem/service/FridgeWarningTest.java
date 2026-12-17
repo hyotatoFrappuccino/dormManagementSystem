@@ -57,7 +57,7 @@ class FridgeWarningTest {
         em.persist(round);
         roundId = round.getId();
         when(surveys.getSurveys(STUDENT)).thenReturn(List.of(Survey.builder()
-                .name("관생").building(building).roomNumber("101").agreed(true).build()));
+                .name("관생").phoneNumber("010-0000-0000").building(building).roomNumber("101").agreed(true).build()));
         when(payments.getPaymentStatus(STUDENT)).thenReturn(PaymentStatus.PAID);
         flushAndClear();
     }
