@@ -3,6 +3,7 @@ package com.studiop.dormmanagementsystem.service;
 import com.studiop.dormmanagementsystem.entity.*;
 import com.studiop.dormmanagementsystem.entity.dto.FridgeApplicationDto;
 import com.studiop.dormmanagementsystem.entity.dto.FridgeApplyRequest;
+import com.studiop.dormmanagementsystem.entity.dto.FridgeWarningDto;
 import com.studiop.dormmanagementsystem.entity.dto.MemberInfoDto;
 import com.studiop.dormmanagementsystem.entity.enums.FridgeType;
 import com.studiop.dormmanagementsystem.entity.enums.PaymentStatus;
@@ -33,7 +34,11 @@ public class FridgeService {
         List<Survey> surveys = surveyService.getSurveys(studentId);
         PaymentStatus paymentStatus = paymentService.getPaymentStatus(studentId);
         boolean medicineEligible = paymentService.isMedicineEligible(studentId);
-        int warningCount = memberService.findByStudentId(studentId).map(Member::getWarningCount).orElse(0);
+        // 신청 제한 안내에 경고 내역을 함께 보여 주기 위해 경고 수와 기록을 같이 반환한다.
+        Optional<Member> member = memberService.findByStudentId(studentId);
+        int warningCount = member.map(Member::getWarningCount).orElse(0);
+        int legacyWarningCount = member.map(Member::getLegacyWarningCount).orElse(0);
+        List<FridgeWarningDto> warnings = member.map(FridgeWarningDto::newestFirst).orElse(List.of());
 
         // 해당 학번의 동의한 서약서 중 가장 최근의 서약서를 골라 매핑, 납부 여부와 결합하여 반환
         return surveys.stream()
@@ -46,10 +51,13 @@ public class FridgeService {
                         true,
                         survey.getBuilding().getName(),
                         survey.getRoomNumber(),
-                        warningCount
+                        warningCount,
+                        legacyWarningCount,
+                        warnings
                 ))
                 // 동의한 서약서가 없는 경우 기본값 반환
-                .orElse(new MemberInfoDto("-", paymentStatus, medicineEligible, null, "-", "-", warningCount));
+                .orElse(new MemberInfoDto(
+                        "-", paymentStatus, medicineEligible, null, "-", "-", warningCount, legacyWarningCount, warnings));
     }
 
     // 해당 학번의 냉장고 신청 내역 반환
