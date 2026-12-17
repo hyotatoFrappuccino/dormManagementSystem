@@ -73,6 +73,10 @@ public class RoundService {
         Map<Long, Map<FridgeType, Integer>> fridgeCountByBuilding = new HashMap<>();
 
         for (FridgeApplication fridgeApplication : fridgeApplications) {
+            // 약품 신청은 잔여석에서 차감하지 않는다. (대시보드 집계와 같은 기준)
+            if (fridgeApplication.isMedicine()) {
+                continue;
+            }
             Building building = fridgeApplication.getBuilding();
             FridgeType type = fridgeApplication.getType();  // 냉장/냉동/통합 타입
 

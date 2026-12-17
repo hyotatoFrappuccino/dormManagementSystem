@@ -92,10 +92,10 @@ class RoundDashboardTest {
         assertThat(rounds.getDashboard(current.getId())).isEqualTo(new RoundDashboardResponse(
                 3, 2, Map.of(saerom.getId(), Map.of(REFRIGERATOR, 1, FREEZER, 1),
                              irom.getId(), Map.of(REFRIGERATOR, 1, FREEZER, 1))));
-        // 약품은 대시보드에서만 제외되어 신청 화면의 실제 사용량에는 남는다.
+        // 신청 화면의 잔여석 계산에서도 약품 신청은 차감하지 않는다.
         assertThat(rounds.getFridgeCountByBuilding(current.getId())).isEqualTo(Map.of(
-                saerom.getId(), Map.of(REFRIGERATOR, 2, FREEZER, 2),
-                irom.getId(), Map.of(REFRIGERATOR, 2, FREEZER, 1)));
+                saerom.getId(), Map.of(REFRIGERATOR, 1, FREEZER, 1),
+                irom.getId(), Map.of(REFRIGERATOR, 1, FREEZER, 1)));
     }
 
     @Test
