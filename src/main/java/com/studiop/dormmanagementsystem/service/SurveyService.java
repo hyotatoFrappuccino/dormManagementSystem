@@ -9,7 +9,6 @@ import com.studiop.dormmanagementsystem.repository.SurveyRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
-import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,7 +19,6 @@ import java.util.stream.Collectors;
 
 @Slf4j
 @Service
-@EnableAsync
 @Transactional(readOnly = true)
 @RequiredArgsConstructor
 public class SurveyService {
@@ -45,11 +43,10 @@ public class SurveyService {
     }
 
     @Async
+    @Transactional
     public CompletableFuture<String> updateSurveyFromGoogleSheets() {
-        return CompletableFuture.supplyAsync(() -> {
-            surveyTransactionService.updateSurvey();
-            return "성공";
-        });
+        surveyTransactionService.updateSurvey();
+        return CompletableFuture.completedFuture("성공");
     }
 
     @Transactional
