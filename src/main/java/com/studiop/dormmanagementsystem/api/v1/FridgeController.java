@@ -91,9 +91,17 @@ public class FridgeController {
         return ResponseEntity.ok(memberService.increaseWarning(id, request));
     }
 
-    @Operation(summary = "경고 감소")
-    @PostMapping("/{id}/warningCount/decrease")
-    public ResponseEntity<FridgeWarningResponse> decreaseWarningCount(@PathVariable Long id) {
-        return ResponseEntity.ok(memberService.decreaseWarning(id));
+    @Operation(summary = "신규 경고 삭제", description = "날짜·메모가 기록된 경고 한 건을 삭제한다.")
+    @DeleteMapping("/{id}/warnings/{warningId}")
+    public ResponseEntity<Void> deleteWarning(@PathVariable Long id, @PathVariable Long warningId) {
+        memberService.deleteWarning(id, warningId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "기존 경고 삭제", description = "상세 기록이 없는 기존 경고를 1회 줄인다.")
+    @DeleteMapping("/{id}/warnings/legacy")
+    public ResponseEntity<Void> deleteLegacyWarning(@PathVariable Long id) {
+        memberService.deleteLegacyWarning(id);
+        return ResponseEntity.noContent().build();
     }
 }

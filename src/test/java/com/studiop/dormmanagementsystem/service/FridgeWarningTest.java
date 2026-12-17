@@ -2,6 +2,7 @@ package com.studiop.dormmanagementsystem.service;
 
 import com.studiop.dormmanagementsystem.entity.*;
 import com.studiop.dormmanagementsystem.entity.dto.FridgeApplyRequest;
+import com.studiop.dormmanagementsystem.entity.dto.FridgeWarningDto;
 import com.studiop.dormmanagementsystem.entity.dto.FridgeWarningRequest;
 import com.studiop.dormmanagementsystem.entity.enums.FridgeType;
 import com.studiop.dormmanagementsystem.entity.enums.PaymentStatus;
@@ -21,6 +22,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.Mockito.when;
 
 @DataJpaTest(properties = {
@@ -73,10 +75,13 @@ class FridgeWarningTest {
 
         var member = members.getAllMemberWithApplications().get(0);
         assertThat(member.warningCount()).isEqualTo(3);
-        assertThat(member.warnings()).containsExactly(
-                new FridgeWarning(DATE.minusDays(2), ""), new FridgeWarning(DATE, "이름 미기재"));
+        assertThat(member.legacyWarningCount()).isOne();
+        assertThat(member.warnings())
+                .extracting(FridgeWarningDto::warningDate, FridgeWarningDto::memo)
+                .containsExactly(tuple(DATE.minusDays(2), ""), tuple(DATE, "이름 미기재"));
         assertThat(members.decreaseWarning(memberId).warnings())
-                .containsExactly(new FridgeWarning(DATE, "이름 미기재"));
+                .extracting(FridgeWarningDto::warningDate, FridgeWarningDto::memo)
+                .containsExactly(tuple(DATE, "이름 미기재"));
         flushAndClear();
         assertThat(members.decreaseWarning(memberId).warningCount()).isOne();
         assertThat(members.decreaseWarning(memberId).warningCount()).isZero();
@@ -134,5 +139,74 @@ class FridgeWarningTest {
         assertThatThrownBy(() -> members.increaseWarning(memberId, request))
                 .isInstanceOf(EntityException.class)
                 .hasMessage(ErrorCode.WARNING_LIMIT_REACHED.getMessage());
+    }
+
+    @Test
+    void deletesSelectedWarningByIdAndKeepsTheOthers() {
+        Long first = members.increaseWarning(memberId, new FridgeWarningRequest(DATE.minusDays(5), "첫 번째"))
+                .warnings().get(0).id();
+        Long second = members.increaseWarning(memberId, new FridgeWarningRequest(DATE.minusDays(3), " 두 번째 "))
+                .warnings().get(0).id();
+        assertThat(first).isNotNull().isNotEqualTo(second);
+        flushAndClear();
+
+        members.deleteWarning(memberId, first);
+        flushAndClear();
+        var response = members.getAllMemberWithApplications().get(0);
+        assertThat(members.getWarningCount(memberId)).isEqualTo(2);
+        assertThat(response.legacyWarningCount()).isOne();
+        assertThat(response.warnings()).containsExactly(new FridgeWarningDto(second, DATE.minusDays(3), "두 번째"));
+    }
+
+    @Test
+    void ignoresDeletingWarningThatWasAlreadyDeleted() {
+        Long first = members.increaseWarning(memberId, new FridgeWarningRequest(DATE.minusDays(5), "첫 번째"))
+                .warnings().get(0).id();
+        members.increaseWarning(memberId, new FridgeWarningRequest(DATE.minusDays(3), null));
+        // 다른 관리자가 같은 경고를 먼저 지운 상황
+        members.deleteWarning(memberId, first);
+        flushAndClear();
+
+        members.deleteWarning(memberId, first);
+        flushAndClear();
+        assertThat(members.getWarningCount(memberId)).isEqualTo(2);
+        assertThat(members.getAllMemberWithApplications().get(0).warnings())
+                .extracting(FridgeWarningDto::warningDate)
+                .containsExactly(DATE.minusDays(3));
+    }
+
+    @Test
+    void ignoresDeletingAnotherMembersWarning() {
+        Member other = Member.builder().studentId("202600009").name("다른 관생").phone("010-1111-1111")
+                .roomNumber("102").building(em.find(Member.class, memberId).getBuilding())
+                .paymentStatus(PaymentStatus.PAID).build();
+        em.persist(other);
+        Long othersWarning = members.increaseWarning(other.getId(), new FridgeWarningRequest(DATE, "다른 학생"))
+                .warnings().get(0).id();
+        flushAndClear();
+
+        members.deleteWarning(memberId, othersWarning);
+        flushAndClear();
+        assertThat(members.getWarningCount(memberId)).isOne();
+        assertThat(members.getWarningCount(other.getId())).isOne();
+    }
+
+    @Test
+    void deletingLegacyWarningOnlyDecreasesCount() {
+        members.increaseWarning(memberId, new FridgeWarningRequest(DATE, "신규"));
+        flushAndClear();
+
+        members.deleteLegacyWarning(memberId);
+        flushAndClear();
+        var response = members.getAllMemberWithApplications().get(0);
+        assertThat(members.getWarningCount(memberId)).isOne();
+        assertThat(response.legacyWarningCount()).isZero();
+        assertThat(response.warnings()).extracting(FridgeWarningDto::memo).containsExactly("신규");
+
+        // 기존 경고가 없으면 아무것도 바꾸지 않는다.
+        members.deleteLegacyWarning(memberId);
+        flushAndClear();
+        assertThat(members.getWarningCount(memberId)).isOne();
+        assertThat(members.getAllMemberWithApplications().get(0).warnings()).hasSize(1);
     }
 }

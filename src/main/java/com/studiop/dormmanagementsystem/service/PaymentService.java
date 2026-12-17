@@ -77,7 +77,7 @@ public class PaymentService {
 
     // ===== 메소드 ===== //
 
-    // 일반 납부 상태: 납부 -> 환불 -> 미납 우선순위 순 (약품 대상자 등록은 납부로 보지 않음)
+    // 납부 -> 환불 -> 미납 우선순위 순
     public PaymentStatus getPaymentStatus(String studentId) {
         return paymentRepository.findAllByStudentId(studentId).stream()
                 .filter(payment -> payment.getType() != PaymentType.MEDICINE)
@@ -89,7 +89,6 @@ public class PaymentService {
                 });
     }
 
-    // 약품 대상자 여부: MEDICINE 유형의 납부(금액 0원 가능)가 PAID 상태로 등록되어 있는지
     public boolean isMedicineEligible(String studentId) {
         return paymentRepository.findAllByStudentId(studentId).stream()
                 .anyMatch(payment -> payment.getType() == PaymentType.MEDICINE

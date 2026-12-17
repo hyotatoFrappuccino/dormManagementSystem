@@ -1,6 +1,5 @@
 package com.studiop.dormmanagementsystem.entity.dto;
 
-import com.studiop.dormmanagementsystem.entity.FridgeWarning;
 import com.studiop.dormmanagementsystem.entity.Member;
 
 import java.util.List;
@@ -13,7 +12,8 @@ public record MemberFridgeApplicationResponse(
         String buildingName,
         String roomNumber,
         int warningCount,
-        List<FridgeWarning> warnings,
+        int legacyWarningCount,
+        List<FridgeWarningDto> warnings,
         List<FridgeApplicationInfo> fridgeApplications
 ) {
     public static MemberFridgeApplicationResponse fromEntity(Member member) {
@@ -29,7 +29,8 @@ public record MemberFridgeApplicationResponse(
                 member.getBuilding().getName(),
                 member.getRoomNumber(),
                 member.getWarningCount(),
-                member.getWarningsNewestFirst(),
+                member.getLegacyWarningCount(),
+                FridgeWarningDto.newestFirst(member),
                 applications
         );
     }

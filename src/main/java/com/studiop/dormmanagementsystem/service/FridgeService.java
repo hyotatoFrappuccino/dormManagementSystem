@@ -74,7 +74,6 @@ public class FridgeService {
         // 가장 최근의 동의한 서약서 가져오기
         Survey survey = getRecentAgreedSurvey(studentId);
 
-        // 약품 신청은 약품 대상자인지, 일반 신청은 납부자인지 확인
         if (request.medicine()) {
             if (!paymentService.isMedicineEligible(studentId)) {
                 throw new EntityException(MEDICINE_APPLICATION_NOT_ELIGIBLE);

@@ -123,7 +123,6 @@ class RoundDashboardTest {
         Member member = member("1010", building);
         Payment medicine = payment(member, MEDICINE, PAID);
         applyMedicine(previous, member, COMBINED);
-        // 다음 회차부터 납부하고 일반으로 신청한다.
         payment(member, BANK_TRANSFER, PAID);
         apply(current, member, COMBINED);
         em.flush();

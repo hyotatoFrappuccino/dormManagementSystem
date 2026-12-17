@@ -52,9 +52,8 @@ public class Member extends BaseEntity {
 
     @Builder.Default
     @Getter(AccessLevel.NONE)
-    @ElementCollection
-    @CollectionTable(name = "fridge_warning", joinColumns = @JoinColumn(name = "member_id"))
-    @OrderColumn(name = "warning_index")
+    @OneToMany(mappedBy = "member", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id")
     @Fetch(FetchMode.SUBSELECT)
     private List<FridgeWarning> warnings = new ArrayList<>();
 
@@ -74,26 +73,36 @@ public class Member extends BaseEntity {
         return warningCount >= WARNING_LIMIT;
     }
 
-    public List<FridgeWarning> getWarningsNewestFirst() {
-        List<FridgeWarning> result = new ArrayList<>(warnings);
-        Collections.reverse(result);
-        return result;
+    public List<FridgeWarning> getWarnings() {
+        return Collections.unmodifiableList(warnings);
     }
 
-    public void increaseWarningCount(LocalDate warningDate, String memo) {
+    public int getLegacyWarningCount() {
+        return Math.max(warningCount - warnings.size(), 0);
+    }
+
+    public FridgeWarning increaseWarningCount(LocalDate warningDate, String memo) {
         if (hasReachedWarningLimit()) {
             throw new EntityException(ErrorCode.WARNING_LIMIT_REACHED);
         }
-        warnings.add(new FridgeWarning(warningDate, memo == null ? "" : memo.strip()));
+        FridgeWarning warning = new FridgeWarning(this, warningDate, memo);
+        warnings.add(warning);
         warningCount++;
+        return warning;
     }
 
-    public void decreaseWarningCount() {
-        if (warningCount > 0) {
-            // 입력한 날짜와 관계없이 마지막으로 등록한 경고부터 취소한다.
-            if (!warnings.isEmpty()) {
-                warnings.remove(warnings.size() - 1);
-            }
+    public void deleteWarning(Long warningId) {
+        warnings.stream()
+                .filter(w -> w.getId().equals(warningId))
+                .findFirst()
+                .ifPresent(warning -> {
+                    warnings.remove(warning);
+                    warningCount--;
+                });
+    }
+
+    public void deleteLegacyWarning() {
+        if (getLegacyWarningCount() > 0) {
             warningCount--;
         }
     }

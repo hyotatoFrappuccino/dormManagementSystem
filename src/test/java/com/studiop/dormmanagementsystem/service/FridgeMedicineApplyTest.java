@@ -104,7 +104,6 @@ class FridgeMedicineApplyTest {
         givenPayments(PaymentStatus.NONE, true);
         fridge.apply(new FridgeApplyRequest(previousRoundId, STUDENT, "REFRIGERATOR", true));
 
-        // 다음 회차에 납부하고 일반으로 신청한다.
         givenPayments(PaymentStatus.PAID, true);
         fridge.apply(new FridgeApplyRequest(currentRoundId, STUDENT, "FREEZER", false));
         em.flush();

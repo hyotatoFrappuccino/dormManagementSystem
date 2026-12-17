@@ -5,6 +5,7 @@ import com.studiop.dormmanagementsystem.entity.dto.FridgeWarningRequest;
 import com.studiop.dormmanagementsystem.entity.dto.FridgeWarningResponse;
 import com.studiop.dormmanagementsystem.entity.dto.MemberFridgeApplicationResponse;
 import com.studiop.dormmanagementsystem.exception.EntityException;
+import com.studiop.dormmanagementsystem.repository.FridgeWarningRepository;
 import com.studiop.dormmanagementsystem.repository.MemberRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -21,6 +22,7 @@ import static com.studiop.dormmanagementsystem.exception.ErrorCode.*;
 public class MemberService {
 
     private final MemberRepository memberRepository;
+    private final FridgeWarningRepository fridgeWarningRepository;
 
     public Member getById(Long id) {
         return memberRepository.findById(id)
@@ -64,15 +66,19 @@ public class MemberService {
     @Transactional
     public FridgeWarningResponse increaseWarning(Long id, FridgeWarningRequest request) {
         Member member = getForWarningUpdate(id);
-        member.increaseWarningCount(request.warningDate(), request.memo());
+        // 응답에 경고 ID를 담기 위해 바로 저장한다.
+        fridgeWarningRepository.save(member.increaseWarningCount(request.warningDate(), request.memo()));
         return FridgeWarningResponse.fromEntity(member);
     }
 
     @Transactional
-    public FridgeWarningResponse decreaseWarning(Long id) {
-        Member member = getForWarningUpdate(id);
-        member.decreaseWarningCount();
-        return FridgeWarningResponse.fromEntity(member);
+    public void deleteWarning(Long id, Long warningId) {
+        getForWarningUpdate(id).deleteWarning(warningId);
+    }
+
+    @Transactional
+    public void deleteLegacyWarning(Long id) {
+        getForWarningUpdate(id).deleteLegacyWarning();
     }
 
     private Member getForWarningUpdate(Long id) {
