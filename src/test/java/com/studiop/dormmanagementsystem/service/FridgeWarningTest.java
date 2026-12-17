@@ -79,13 +79,11 @@ class FridgeWarningTest {
         assertThat(member.warnings())
                 .extracting(FridgeWarningDto::warningDate, FridgeWarningDto::memo)
                 .containsExactly(tuple(DATE.minusDays(2), ""), tuple(DATE, "이름 미기재"));
-        assertThat(members.decreaseWarning(memberId).warnings())
-                .extracting(FridgeWarningDto::warningDate, FridgeWarningDto::memo)
-                .containsExactly(tuple(DATE, "이름 미기재"));
+        member.warnings().forEach(warning -> members.deleteWarning(memberId, warning.id()));
         flushAndClear();
-        assertThat(members.decreaseWarning(memberId).warningCount()).isOne();
-        assertThat(members.decreaseWarning(memberId).warningCount()).isZero();
-        assertThat(members.decreaseWarning(memberId).warningCount()).isZero();
+        assertThat(members.getWarningCount(memberId)).isOne();
+        members.deleteLegacyWarning(memberId);
+        members.deleteLegacyWarning(memberId);
         flushAndClear();
         assertThat(members.getWarningCount(memberId)).isZero();
     }
@@ -122,10 +120,12 @@ class FridgeWarningTest {
     }
 
     @Test
-    void decreasingFromThreeAllowsApplicationAgain() {
+    void deletingWarningFromThreeAllowsApplicationAgain() {
         members.increaseWarning(memberId, new FridgeWarningRequest(DATE, "두 번째"));
-        members.increaseWarning(memberId, new FridgeWarningRequest(DATE, "세 번째"));
-        assertThat(members.decreaseWarning(memberId).warningCount()).isEqualTo(2);
+        Long third = members.increaseWarning(memberId, new FridgeWarningRequest(DATE, "세 번째"))
+                .warnings().get(0).id();
+        members.deleteWarning(memberId, third);
+        assertThat(members.getWarningCount(memberId)).isEqualTo(2);
         fridge.apply(new FridgeApplyRequest(roundId, STUDENT, "REFRIGERATOR", false));
         flushAndClear();
         assertThat(fridge.getFridgeByMemberInfo(STUDENT)).hasSize(1);
