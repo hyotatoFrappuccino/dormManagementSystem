@@ -3,6 +3,7 @@ package com.studiop.dormmanagementsystem.service;
 import com.google.api.client.googleapis.json.GoogleJsonResponseException;
 import com.studiop.dormmanagementsystem.entity.Building;
 import com.studiop.dormmanagementsystem.entity.Survey;
+import com.studiop.dormmanagementsystem.entity.dto.SurveyImportResult;
 import com.studiop.dormmanagementsystem.entity.enums.AppConfigKey;
 import com.studiop.dormmanagementsystem.exception.GoogleSheetException;
 import com.studiop.dormmanagementsystem.repository.SurveyRepository;
@@ -33,7 +34,7 @@ public class SurveyTransactionService {
     private final BuildingService buildingService;
 
     @Transactional
-    public void updateSurvey() {
+    public SurveyImportResult updateSurvey() {
         List<List<Object>> responses;
         try {
             responses = googleSheetsService.getSurveyResponses();
@@ -62,11 +63,12 @@ public class SurveyTransactionService {
         }
 
         if (responses.isEmpty() || responses.size() == 1) {
-            return; // 빈 데이터 반환
+            return SurveyImportResult.empty(); // 빈 데이터 반환
         }
 
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy. M. d a h:mm:ss").withLocale(java.util.Locale.KOREAN);
         List<Survey> surveysToSave = new ArrayList<>();
+        List<SurveyImportResult.SkippedRow> skippedRows = new ArrayList<>();
         LocalDateTime lastFetchedTime = getAndUpdateLastFetchedTime();
         List<Building> buildingList = buildingService.getAllBuildingsEntity();
 
@@ -96,6 +98,10 @@ public class SurveyTransactionService {
             String roomNumber = row.get(5).toString().replace("호", "");
             boolean agreed = row.stream().noneMatch(cell -> cell.toString().contains("동의하지 않습니다"));
             Building building = buildingList.stream().filter(b -> b.getName().equals(buildingName)).findFirst().orElse(null);
+            if (building == null) {
+                skippedRows.add(new SurveyImportResult.SkippedRow(i + 1, studentId, name, buildingName));
+                continue;
+            }
 
             Survey survey = Survey.builder()
                     .dateTime(dateTime)
@@ -112,6 +118,12 @@ public class SurveyTransactionService {
         if (!surveysToSave.isEmpty()) {
             surveyRepository.saveAll(surveysToSave);
         }
+
+        if (!skippedRows.isEmpty()) {
+            log.warn("존재하지 않는 건물명으로 서약서 {}건을 건너뜀: {}", skippedRows.size(),
+                    skippedRows.stream().map(r -> r.rowNumber() + "행(" + r.buildingName() + ")").toList());
+        }
+        return new SurveyImportResult(surveysToSave.size(), skippedRows);
     }
 
     private LocalDateTime getAndUpdateLastFetchedTime() {
