@@ -1,6 +1,7 @@
 package com.studiop.dormmanagementsystem.api.v1;
 
 import com.studiop.dormmanagementsystem.entity.dto.SurveyDto;
+import com.studiop.dormmanagementsystem.entity.dto.SurveyImportResult;
 import com.studiop.dormmanagementsystem.service.SurveyService;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
@@ -19,11 +20,11 @@ public class SurveyController {
 
     private final SurveyService surveyService;
 
-    @Operation(summary = "서약서 업데이트")
+    @Operation(summary = "서약서 업데이트", description = "존재하지 않는 건물명을 적은 행은 저장하지 않고 skippedRows로 반환합니다.")
     @PostMapping
-    public ResponseEntity<String> updateSurveyResponses() throws ExecutionException, InterruptedException {
-        CompletableFuture<String> futureResult = surveyService.updateSurveyFromGoogleSheets();
-        String result = futureResult.get();
+    public ResponseEntity<SurveyImportResult> updateSurveyResponses() throws ExecutionException, InterruptedException {
+        CompletableFuture<SurveyImportResult> futureResult = surveyService.updateSurveyFromGoogleSheets();
+        SurveyImportResult result = futureResult.get();
         return ResponseEntity.ok(result);
     }
 

@@ -2,9 +2,12 @@ package com.studiop.dormmanagementsystem.service;
 
 import com.studiop.dormmanagementsystem.config.AsyncConfig;
 import com.studiop.dormmanagementsystem.entity.AppConfig;
+import com.studiop.dormmanagementsystem.entity.Building;
 import com.studiop.dormmanagementsystem.entity.Survey;
 import com.studiop.dormmanagementsystem.entity.enums.AppConfigKey;
+import com.studiop.dormmanagementsystem.entity.enums.FridgeType;
 import com.studiop.dormmanagementsystem.repository.AppConfigRepository;
+import com.studiop.dormmanagementsystem.repository.BuildingRepository;
 import com.studiop.dormmanagementsystem.repository.SurveyRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -39,6 +42,7 @@ class SurveyAsyncAuditingTest {
     @Autowired SurveyService surveyService;
     @Autowired SurveyRepository surveyRepository;
     @Autowired AppConfigRepository appConfigRepository;
+    @Autowired BuildingRepository buildingRepository;
     @MockitoBean GoogleSheetsService googleSheetsService;
     @MockitoBean BuildingService buildingService;
 
@@ -46,6 +50,7 @@ class SurveyAsyncAuditingTest {
     void tearDown() {
         surveyRepository.deleteAll();
         appConfigRepository.deleteAll();
+        buildingRepository.deleteAll();
     }
 
     @Test
@@ -53,13 +58,14 @@ class SurveyAsyncAuditingTest {
     void 비동기로_서약서를_불러와도_요청한_관리자가_감사_필드에_기록된다() throws Exception {
         Thread testThread = Thread.currentThread();
         AtomicReference<Thread> workerThread = new AtomicReference<>();
+        Building building = buildingRepository.save(Building.builder().name("현재관").type(FridgeType.ALL).build());
         when(googleSheetsService.getSurveyResponses()).thenAnswer(invocation -> {
             workerThread.set(Thread.currentThread());
             return List.of(
                     List.<Object>of("타임스탬프", "학번", "이름", "전화번호", "건물", "호실"),
-                    List.<Object>of("2026. 9. 7 오후 3:00:00", "202600001", "홍길동", "01012345678", "없는관", "101호"));
+                    List.<Object>of("2026. 9. 7 오후 3:00:00", "202600001", "홍길동", "01012345678", "현재관", "101호"));
         });
-        when(buildingService.getAllBuildingsEntity()).thenReturn(List.of());
+        when(buildingService.getAllBuildingsEntity()).thenReturn(List.of(building));
 
         surveyService.updateSurveyFromGoogleSheets().get();
 
